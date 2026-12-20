@@ -1,14 +1,24 @@
-"""Native HA time entities for minute-resolution schedules."""
+"""Generic Home Assistant time registration for product adapters."""
+
+from __future__ import annotations
 
 from datetime import time
+from typing import Any
 
 from homeassistant.components.time import TimeEntity
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .entity_helpers import AdapterEntityMixin, iter_specs
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    del hass
     async_add_entities(
         HuaweiAdapterTime(context, spec)
         for context, spec in iter_specs(entry.runtime_data, "time")
@@ -16,7 +26,9 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class HuaweiAdapterTime(AdapterEntityMixin, TimeEntity):
-    def __init__(self, context, spec):
+    """A time entity whose adapter handles validation and conversion."""
+
+    def __init__(self, context: Any, spec: Any) -> None:
         self._init_adapter_entity(context, spec)
 
     @property
@@ -24,6 +36,4 @@ class HuaweiAdapterTime(AdapterEntityMixin, TimeEntity):
         return self._state_value("native_value")
 
     async def async_set_value(self, value: time) -> None:
-        if value.second or value.microsecond or value.tzinfo is not None:
-            raise HomeAssistantError("唤醒时间仅支持本地时间，秒数请设为 0")
         await self._run_action("set_value", {"value": value})
